@@ -27,7 +27,7 @@ def between(p1, p2, p3):
 def make_text(win, x, y, words, size):
     label = Text(Point(x, y), words)
     label.setSize(size)
-    label.setTextColor(TEXT_COLOR)
+    label.setTextColor(dark_grey)
     label.draw(win)
     return label
 
