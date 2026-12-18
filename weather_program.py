@@ -1,11 +1,26 @@
+# prolog
+# Name: Daniel Schlais
+# Purpose: 
+# A weather application that shows a 5-day forecast for the entered (city, state).
+# Uses Open-Meteo's free Geocoding and Forecast APIs.
+# All used PNG icons are from Dovora Interactives 2026 Free Weather Icon Pack.
+# Pre-conditions: 
+# The user must enter a valid (city, state).
+# Requires graphics.py and requests library.
+# Weather PNG icons must be in the same directory as this program.
+# Post-conditions:
+# The program will display a 5-day forecast for the entered (city, state).
+
 from graphics import *
 from datetime import date
 import requests
 
+# Researched hex codes and found ones that contrasted nice with eachother.
 BACKGROUND_COLOR = "#2b2b2b"
 TEXT_COLOR = "#F5F3EE"
 BUTTON_COLOR = "#4a4a4a"
 
+# A dictionary of US states and their abbreviations so the user can enter for example KY or Kentucky and it will work.
 STATES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
     "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "FL": "Florida", "GA": "Georgia", "HI": "Hawaii",
@@ -17,11 +32,12 @@ STATES = {
     "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington",
     "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming"
 }
-
+# Checks for a mouse click on the buttons.
 def between(p1, p2, p3):
     return ((p1.getX() <= p2.getX() <= p3.getX()) and
            (p1.getY() <= p2.getY() <= p3.getY()))
 
+# Helper function so the font color and size doesn't have to be repeated later.
 def make_text(win, x, y, words, size):
     label = Text(Point(x, y), words)
     label.setSize(size)
@@ -29,6 +45,7 @@ def make_text(win, x, y, words, size):
     label.draw(win)
     return label
 
+# Used to draw and center the text in the buttons when they are called later in the main.
 def draw_button(win, p1, p2, label):
     box = Rectangle(p1, p2)
     box.setFill(BUTTON_COLOR)
@@ -37,6 +54,7 @@ def draw_button(win, p1, p2, label):
     center = box.getCenter()
     make_text(win, center.getX(), center.getY(), label, 14)
 
+#  Called by look_up() to turn the user's entered city and state into coordiantes using the API.
 def find_location(city, state):
     if state.upper() in STATES:
         state = STATES[state.upper()]
@@ -45,6 +63,7 @@ def find_location(city, state):
     settings = {"name": city, "count": 100, "countryCode": "US"}
     data = requests.get(url, params=settings, timeout=10).json()
 
+# Loops through the API results and returns the matching city/state.
     if "results" in data:
         for place in data["results"]:
             if place.get("admin1", ""). lower() == state.lower():
@@ -52,6 +71,7 @@ def find_location(city, state):
 
     return None
 
+# Called by look_up() after find_location() succeeds and uses the coordinates to grab the 5-day forecast data.
 def get_forecast(latitude, longitude):
     url = "https://api.open-meteo.com/v1/forecast"
     settings = {
@@ -61,11 +81,12 @@ def get_forecast(latitude, longitude):
 "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         "temperature_unit": "fahrenheit",
         "timezone": "auto",
-        "forecast_days": 6
+        "forecast_days": 6 # show_forecast() skips the current day and shows the next 5.
     }
     data = requests.get(url, params=settings, timeout=10).json()
     return data["daily"]
 
+# Called by show_forecast() to turn the API's weather code numbers into words.
 def describe(code):
     if code == 0:
         return "Sunny"
@@ -88,6 +109,7 @@ def describe(code):
     else:
         return "Thunderstorms"
 
+# Matches the sky description to the PNG image files in the directory folder.
 def draw_icon(win, center, sky):
     filename = sky.lower().replace(" ", "_") + ".png"
 
@@ -101,6 +123,7 @@ def draw_icon(win, center, sky):
 
     return icon
 
+# Called in main() when "Get Forecast" is clicked and loops through the 5 days, draws each row, then puts them in a list so they can be cleared later.
 def show_forecast(win, daily):
     items = []
 
@@ -121,10 +144,12 @@ def show_forecast(win, daily):
 
     return items
 
+# Called in main() whenever the user clicks "Reset" to clear the current forecast.
 def clear_items(items):
     for item in items:
         item.undraw()
 
+# When "Get Forecast" is clicked it splits the user's input and connects find_location() and get_forecast() together.
 def look_up(location):
     parts = location.split(",")
 
@@ -143,6 +168,7 @@ def look_up(location):
     except (requests.RequestException, KeyError):
         return None, None, "Error: Could not retrieve weather data"
 
+# Sets up the program window, draws the entry box, buttons, and headers using all the previously set helper functions.
 def main():
     win = GraphWin("Weather Forecast", 650, 660)
     win.setBackground(BACKGROUND_COLOR)
@@ -175,9 +201,11 @@ def main():
     items = []
     running = True
 
+# Keeps the window open and uses between() to check which button is clicked.
     while running:
         click = win.getMouse()
 
+# If "Get Forecast" is clicked it clears the old forecast, requests the new one, and draws it.
         if between(Point(70, 140), click, Point(220, 180)):
             clear_items(items)
             items = []
@@ -190,11 +218,13 @@ def main():
                 message.setText(f"{place['name']}, {place['admin1']}")
                 items = show_forecast(win, daily)
 
+# If "Reset" is clicked it clears the forecast rows, text entry box, and status message.
         elif between(Point(250, 140), click, Point(400, 180)):
             clear_items(items)
             items = []
             entry.setText("")
             message.setText("")
+# If "Quit" is clicked it stops the loop so win.close() can shut down the program.
         elif between(Point(430, 140), click, Point(580, 180)):
             running = False
 
