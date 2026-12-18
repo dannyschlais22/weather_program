@@ -4,9 +4,7 @@ import requests
 
 BACKGROUND_COLOR = "#2b2b2b"
 TEXT_COLOR = "#F5F3EE"
-BUTTON_COLOR = "4a4a4a"
-
-WEATHER_ICONS = os.path.dirname(os.path.abspath(__file__))
+BUTTON_COLOR = "#4a4a4a"
 
 STATES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
@@ -27,14 +25,14 @@ def between(p1, p2, p3):
 def make_text(win, x, y, words, size):
     label = Text(Point(x, y), words)
     label.setSize(size)
-    label.setTextColor(dark_grey)
+    label.setTextColor(TEXT_COLOR)
     label.draw(win)
     return label
 
 def draw_button(win, p1, p2, label):
     box = Rectangle(p1, p2)
-    box.setFill("BUTTON_COLOR")
-    box.setOutline("TEXT_COLOR")
+    box.setFill(BUTTON_COLOR)
+    box.setOutline(TEXT_COLOR)
     box.draw(win)
     center = box.getCenter()
     make_text(win, center.getX(), center.getY(), label, 14)
@@ -90,73 +88,114 @@ def describe(code):
     else:
         return "Thunderstorms"
 
-def build_report(place, daily):
-    report = f"{place['name']}, {place['admin1']}\n\n"
-    report += f"{'Day':<11}{'Sky':<15}{'High':>5}{'Low':>5}{'Rain':>6}\n"
+def draw_icon(win, center, sky):
+    filename = sky.lower().replace(" ", "_") + ".png"
 
-    for i in range(1, 6):
+    try:
+        icon = Image(center, filename)
+        icon.draw(win)
+    except:
+        icon = Rectangle(Point(center.getX() - 32, center.getY() - 32), Point(center.getX() + 32, center.getY() + 32))
+        icon.setOutline("gray")
+        icon.draw(win)
+
+    return icon
+
+def show_forecast(win, daily):
+    items = []
+
+    for i in range (1, 6):
+        row_y = 315 + (i - 1) * 70
+
         day = date.fromisoformat(daily["time"][i]).strftime("%a %b %d")
         sky = describe(daily["weather_code"][i])
-        high = round(daily["temperature_2m_max"][i])
-        low = round(daily["temperature_2m_min"][i])
-        rain = f"{daily['precipitation_probability_max'][i]}%"
-        report += f"{day:<11}{sky:<15}{high:>5}{low:>5}{rain:>6}\n"
+        high = describe(daily["temperature_2m_max"][i])
+        low = round(daily["temperature_2m_max"][i])
+        rain = f"{daily['precipitation_probability_max'][i]}"
 
-    return report
+        items.append(draw_icon(win, Point(70, row_y), sky))
+        items.append(make_text(win, 170, row_y, day, 16))
+        items.append(make_text(win, 305, row_y, sky, 16))
+        items.append(make_text(win, 460, row_y, f"{high}° / {low}°", 16))
+        items.append(make_text(win, 570, row_y, rain, 16))
+
+    return items
+
+def clear_items(items):
+    for item in items:
+        item.undraw()
 
 def look_up(location):
     parts = location.split(",")
 
     if len(parts) != 2:
-        return "Please type it as City, State"
+        return None, None, "Error: Please type it as City, State"
 
     city = parts[0].strip()
-    state= parts[1].strip()
+    state = parts[1].strip()
 
     try:
         place = find_location(city, state)
         if place == None:
-            return "Location not found"
+            return None, None, f"Error: Could not find {city}, {state}"
         daily = get_forecast(place["latitude"], place["longitude"])
-        return build_report(place, daily)
+        return place, daily, ""
     except (requests.RequestException, KeyError):
-        return "Error retrieving weather data, try again"
+        return None, None, "Error: Could not retrieve weather data"
 
 def main():
-    win = GraphWin("Weather Program", 500, 450)
+    win = GraphWin("Weather Forecast", 650, 660)
     win.setBackground(BACKGROUND_COLOR)
 
-    title = Text(Point(250, 30), "Weather Forecast")
-    title.setSize(20)
+    title = make_text(win, 325, 35, "Weather Forecast", 26)
     title.setStyle("bold")
-    title.draw(win)
+    make_text(win, 325, 80, "Enter: City, State (Example: Lexington, KY)", 14)
 
-    Text(Point(250, 70), "Enter: City, State (Example: Lexington, KY)").draw(win)
-    entry = Entry(Point(250, 100), 30)
+    entry = Entry(Point(325, 112), 35)
+    entry.setFill(TEXT_COLOR)
+    entry.setTextColor(BACKGROUND_COLOR)
+    entry.setSize(14)
     entry.draw(win)
 
-    draw_button(win, Point(60, 135), Point(200, 175), "Get Forecast")
-    draw_button(win, Point(220, 135), Point(310, 175), "Reset")
-    draw_button(win, Point(330, 135), Point(440, 175), "Quit")
+    draw_button(win, Point(70, 140), Point(220, 180), "Get Forecast")
+    draw_button(win, Point(250, 140), Point(400, 180), "Reset")
+    draw_button(win, Point(430, 140), Point(580, 180), "Quit")
 
-    output = Text(Point(250, 300), "")
-    output.setFace("courier")
+    message = make_text(win, 325, 218, "", 18)
+    message.setStyle("bold")
 
-    output.draw(win)
+    make_text(win, 170, 255, "Day", 13)
+    make_text(win, 305, 255, "Sky", 13)
+    make_text(win, 460, 255, "High / Low", 13)
+    make_text(win, 570, 255, "Rain", 13)
+    line = Line(Point(40, 275), Point(610, 275))
+    line.setOutline("gray")
+    line.draw(win)
 
+    items = []
     running = True
 
     while running:
-        
         click = win.getMouse()
 
-        if between(Point(60, 135), click, Point(200, 175)):
-            output.setText("Loading...")
-            output.setText(look_up(entry.getText()))
-        elif between(Point(220, 135), click, Point(310, 175)):
+        if between(Point(70, 140), click, Point(220, 180)):
+            clear_items(items)
+            items = []
+            message.setText("Loading...")
+            place, daily, error = look_up(entry.getText())
+
+            if place == None:
+                message.setText(error)
+            else:
+                message.setText(f"{place['name']}, {place['admin1']}")
+                items = show_forecast(win, daily)
+
+        elif between(Point(250, 140), click, Point(400, 180)):
+            clear_items(items)
+            items = []
             entry.setText("")
-            output.setText("")
-        elif between(Point(330, 135), click, Point(440, 175)):
+            message.setText("")
+        elif between(Point(430, 140), click, Point(580, 180)):
             running = False
 
     win.close()
