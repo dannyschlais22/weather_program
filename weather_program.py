@@ -109,9 +109,9 @@ def show_forecast(win, daily):
 
         day = date.fromisoformat(daily["time"][i]).strftime("%a %b %d")
         sky = describe(daily["weather_code"][i])
-        high = describe(daily["temperature_2m_max"][i])
-        low = round(daily["temperature_2m_max"][i])
-        rain = f"{daily['precipitation_probability_max'][i]}"
+        high = round(daily["temperature_2m_max"][i])
+        low = round(daily["temperature_2m_min"][i])
+        rain = f"{daily['precipitation_probability_max'][i]}%"
 
         items.append(draw_icon(win, Point(70, row_y), sky))
         items.append(make_text(win, 170, row_y, day, 16))
@@ -129,7 +129,7 @@ def look_up(location):
     parts = location.split(",")
 
     if len(parts) != 2:
-        return None, None, "Error: Please type it as City, State"
+        return None, None, "Please type it as: City, State"
 
     city = parts[0].strip()
     state = parts[1].strip()
@@ -167,7 +167,7 @@ def main():
     make_text(win, 170, 255, "Day", 13)
     make_text(win, 305, 255, "Sky", 13)
     make_text(win, 460, 255, "High / Low", 13)
-    make_text(win, 570, 255, "Rain", 13)
+    make_text(win, 570, 255, "Rain %", 13)
     line = Line(Point(40, 275), Point(610, 275))
     line.setOutline("gray")
     line.draw(win)
